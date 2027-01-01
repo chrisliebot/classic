@@ -67,8 +67,19 @@ public class McpListener implements ChrislieListener {
 	}
 	
 	@Override
+	public void init(Chrisliebot bot, ContextResolver resolver) {
+		server = new Server(new InetSocketAddress(cfg.bind, cfg.port));
+	}
+	
+	@Override
 	public void start(Chrisliebot bot, ContextResolver resolver) throws ListenerException {
-		var service = bot.service(cfg.service)
+		var maybeService = bot.service(cfg.service);
+		if (maybeService.isEmpty()) {
+			log.warn("MCP server is not started, service does not exist: {}", cfg.service);
+			return;
+		}
+		
+		var service = maybeService
 				.filter(DiscordService.class::isInstance)
 				.map(DiscordService.class::cast)
 				.orElseThrow(() -> new ListenerException("unknown discord service for MCP server: " + cfg.service));
@@ -101,7 +112,6 @@ public class McpListener implements ChrislieListener {
 		handler.addServlet(transportHolder, path);
 		handler.addServlet(new ServletHolder(new ResourceMetadataServlet(cfg.publicUrl.toString(), cfg.issuer, cfg.scope)), metadataPath);
 		
-		server = new Server(new InetSocketAddress(cfg.bind, cfg.port));
 		server.setHandler(handler);
 		try {
 			server.start();
