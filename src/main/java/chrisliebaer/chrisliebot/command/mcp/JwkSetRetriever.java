@@ -8,11 +8,6 @@ import com.nimbusds.jose.util.Resource;
 import java.io.IOException;
 import java.net.URL;
 
-/**
- * Downloads the public keys of the authorization server without their certificates. Signatures are verified with the
- * public key only, but an invalid certificate would cause the entire key set to be rejected. Certificates of old
- * Authentik versions are invalid in Java, because they contain an empty subject alternative name.
- */
 class JwkSetRetriever extends DefaultResourceRetriever {
 	
 	private static final int TIMEOUT_MILLIS = 5000;
@@ -26,6 +21,8 @@ class JwkSetRetriever extends DefaultResourceRetriever {
 		var resource = super.retrieveResource(url);
 		
 		var keySet = JsonParser.parseString(resource.getContent()).getAsJsonObject();
+		
+		// authentik stupid, me stupid, removing
 		for (var key : keySet.getAsJsonArray("keys"))
 			key.getAsJsonObject().remove("x5c");
 		
