@@ -68,6 +68,12 @@ dependencies {
 	// webserver
 	//implementation 'io.undertow:undertow-core:2.0.29.Final'
 
+	// mcp server
+	implementation 'io.modelcontextprotocol.sdk:mcp-core:2.2.1'
+	implementation 'io.modelcontextprotocol.sdk:mcp-json-jackson2:2.2.1'
+	implementation 'org.eclipse.jetty.ee11:jetty-ee11-servlet:12.1.16'
+	implementation 'com.nimbusds:nimbus-jose-jwt:10.11.1'
+
 	// the only fucking exec library that doesn't suck fucking donkey balls
 	implementation 'org.zeroturnaround:zt-exec:1.12'
 
