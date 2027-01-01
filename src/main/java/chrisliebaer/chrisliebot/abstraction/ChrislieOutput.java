@@ -35,6 +35,11 @@ public interface ChrislieOutput {
 	
 	public default void markAsError() {}
 	
+	/**
+	 * Marks this output as the result of a command that only displays information and did not change anything.
+	 */
+	public default void markAsReadOnly() {}
+	
 	public ChrislieOutput color(Color color);
 	
 	public ChrislieOutput color(int color);

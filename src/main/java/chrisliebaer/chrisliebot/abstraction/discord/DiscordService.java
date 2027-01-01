@@ -45,6 +45,7 @@ import java.util.HashSet;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
@@ -166,6 +167,21 @@ public class DiscordService implements ChrislieService {
 		}
 		memberCache.put(key, member);
 		return member;
+	}
+	
+	/**
+	 * Fetches a member from the Discord API without using any cache.
+	 *
+	 * @param guild  The guild to look up the member in.
+	 * @param userId The id of the user.
+	 * @return The member or an empty optional if the user is not part of the guild.
+	 */
+	public CompletableFuture<Optional<Member>> fetchMember(Guild guild, String userId) {
+		return guild.retrieveMemberById(userId)
+				.useCache(false)
+				.map(Optional::of)
+				.onErrorMap(ErrorResponse.UNKNOWN_MEMBER::test, e -> Optional.empty())
+				.submit();
 	}
 	
 	@Override

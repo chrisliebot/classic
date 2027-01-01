@@ -19,14 +19,13 @@ import chrisliebaer.chrisliebot.config.flex.FlexConf;
 import chrisliebaer.chrisliebot.config.scope.Selector;
 import chrisliebaer.chrisliebot.util.ErrorOutputBuilder;
 import chrisliebaer.chrisliebot.util.GsonValidator;
+import chrisliebaer.chrisliebot.util.parser.LeadingDate;
 import com.google.gson.JsonElement;
-import com.joestelmach.natty.DateGroup;
 import com.joestelmach.natty.Parser;
 import lombok.AllArgsConstructor;
 import lombok.ToString;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
-import org.apache.commons.lang3.tuple.Pair;
 
 import javax.sql.DataSource;
 import javax.validation.constraints.Positive;
@@ -40,7 +39,6 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -105,7 +103,13 @@ public class TimerCommand implements ChrislieListener.Command {
 	
 	@Override
 	public Optional<String> help(ChrislieContext ctx, ListenerReference ref) throws ListenerException {
-		return Optional.of("10 min Pizza|list, info|delete|restore <id>, snooze <id> 2 days. Zusätzlich gibt es folgende Kürzel für <id>: ^ letzter abgelaufener Timer, . letzter angelegter Timer, - nächster fälliger Timer.");
+		return Optional.of("10 min Pizza | list | info, delete oder restore <id> | snooze <id> 2 days. "
+				+ "Ein neuer Timer beginnt mit dem Zeitpunkt, danach folgt der Text. "
+				+ "Zeitpunkte sind englisch oder numerisch: 10 min, in 2 hours, tomorrow 18:00, next friday 18:00, 2030-01-15 18:00. "
+				+ "Es wird nur eine Zeiteinheit erkannt, also 150 min statt 2 hours 30 min. "
+				+ "Ohne Uhrzeit gilt die aktuelle Uhrzeit, die Zeitzone ist " + CommonFlex.ZONE_ID().getOrFail(ref.flexConf()) + ". "
+				+ "list zeigt im privaten Chat alle eigenen Timer, sonst nur die Timer des aktuellen Servers oder Kanals. "
+				+ "delete kann bis zur Fälligkeit mit restore rückgängig gemacht werden, snooze verschiebt auch abgelaufene Timer.");
 	}
 	
 	@Override
@@ -154,35 +158,44 @@ public class TimerCommand implements ChrislieListener.Command {
 		var arg = invc.arg();
 		
 		try {
-			if (arg.startsWith("list")) {
-				listCommand(invc);
-				return;
-			} else if (arg.startsWith("delete") || arg.startsWith("del")) {
-				deleteCommand(invc);
-				return;
-			} else if (arg.startsWith("info") || arg.startsWith("i")) {
-				infoCommand(invc);
-				return;
-			} else if (arg.startsWith("snooze")) {
-				snoozeCommand(invc);
-				return;
-			} else if (arg.startsWith("restore")) {
-				restoreCommand(invc);
-				return;
+			switch (arg.split("\\s+", 2)[0]) {
+				case "list" -> {
+					listCommand(invc);
+					return;
+				}
+				case "delete", "del" -> {
+					deleteCommand(invc);
+					return;
+				}
+				case "info", "i" -> {
+					infoCommand(invc);
+					return;
+				}
+				case "snooze" -> {
+					snoozeCommand(invc);
+					return;
+				}
+				case "restore" -> {
+					restoreCommand(invc);
+					return;
+				}
+				default -> {
+					// every other argument creates a new timer
+				}
 			}
 		} catch (IdParseException e) {
 			ErrorOutputBuilder.generic("Diese Timer Id konnte ich nicht verarbeiten.").write(invc).send();
 			return;
 		}
 		
-		var pair = shrinkingParse(arg, CommonFlex.ZONE_ID().getOrFail(invc));
-		if (pair.isEmpty()) {
+		var maybeDate = LeadingDate.parse(arg, CommonFlex.ZONE_ID().getOrFail(invc));
+		if (maybeDate.isEmpty()) {
 			ERROR_INVALID_DATE.write(invc).send();
 			return;
 		}
 		
-		var due = pair.get().getLeft();
-		var text = pair.get().getRight();
+		var due = maybeDate.get().instant();
+		var text = maybeDate.get().remaining();
 		
 		if (due.isBefore(Instant.now())) {
 			ERROR_DATE_IN_PAST.write(invc).send();
@@ -246,6 +259,7 @@ public class TimerCommand implements ChrislieListener.Command {
 		
 		// TODO: sort list
 		var reply = invc.reply();
+		reply.markAsReadOnly();
 		reply.title("Du hast hier zur Zeit " + timerList.size() + " Timer");
 		var joiner = reply.description().joiner(", ");
 		
@@ -323,6 +337,7 @@ public class TimerCommand implements ChrislieListener.Command {
 			}
 			
 			var reply = invc.reply();
+			reply.markAsReadOnly();
 			reply.title("Timerinformationen");
 			formatTimerOutput(reply, maybeTimerInfo.get(), invc.ref().flexConf(), false);
 			reply.send();
@@ -456,7 +471,7 @@ public class TimerCommand implements ChrislieListener.Command {
 		out.field("Erstellt", creation);
 		
 		if (!due)
-			out.field("Dauer", duration);
+			out.field("Restzeit", duration);
 		
 		var convert = out.convert();
 		if (due && user.isPresent()) {
@@ -473,7 +488,7 @@ public class TimerCommand implements ChrislieListener.Command {
 				.appendEscape(", Erstellt: ").appendEscape(creation, ChrislieFormat.HIGHLIGHT);
 		
 		if (!due)
-			convert.appendEscape(", Dauer: ").appendEscape(duration, ChrislieFormat.HIGHLIGHT);
+			convert.appendEscape(", Restzeit: ").appendEscape(duration, ChrislieFormat.HIGHLIGHT);
 		
 		if (timerInfo.snoozeCount > 0) {
 			out.field("Snoozezähler", String.valueOf(timerInfo.snoozeCount));
@@ -758,31 +773,6 @@ public class TimerCommand implements ChrislieListener.Command {
 		
 		if (!dates.isEmpty()) {
 			return Optional.of(dates.get(0).toInstant());
-		}
-		return Optional.empty();
-	}
-	
-	private static Optional<Pair<Instant, String>> shrinkingParse(String arg, ZoneId zoneId) {
-		
-		var parser = new Parser(TimeZone.getTimeZone(zoneId));
-		
-		// shorten the input string one word at a time and find largest matching string as date
-		String[] w = arg.split("\\s+");
-		for (int i = w.length; i >= 0; i--) {
-			try {
-				
-				String part = String.join(" ", Arrays.copyOfRange(w, 0, i));
-				List<DateGroup> parse = parser.parse(part);
-				var dates = parse.stream().flatMap(in -> in.getDates().stream()).collect(Collectors.toList());
-				
-				if (!parse.isEmpty() && parse.get(0).getText().equals(part)) {
-					String message = String.join(" ", Arrays.copyOfRange(w, i, w.length));
-					return Optional.of(Pair.of(dates.get(0).toInstant(), message));
-				}
-				
-			} catch (Throwable ignore) {
-				// absolutely don't care about bugs in this library
-			}
 		}
 		return Optional.empty();
 	}
