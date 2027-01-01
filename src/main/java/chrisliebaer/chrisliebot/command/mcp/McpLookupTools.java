@@ -35,8 +35,7 @@ import java.util.Optional;
 
 /**
  * Tools to find the id of a Discord channel. Results only contain servers the caller is a member of and channels the
- * caller can read. Permissions are requested from Discord for each call, because the member cache of the service may
- * contain permissions that the caller has lost.
+ * caller can read.
  */
 @Slf4j
 class McpLookupTools {
@@ -105,26 +104,21 @@ class McpLookupTools {
 	}
 	
 	private JsonArray servers(String discordId, Map<String, Object> arguments) {
-		var requests = service.jda().getGuilds().stream()
-				.filter(guild -> matches(guild.getName(), arguments))
-				.map(guild -> service.fetchMember(guild, discordId))
-				.toList();
-		
 		var servers = new JsonArray();
-		for (var request : requests) {
-			request.join().ifPresent(member -> {
-				var server = new JsonObject();
-				server.addProperty("id", member.getGuild().getId());
-				server.addProperty("name", member.getGuild().getName());
-				servers.add(server);
-			});
-		}
+		service.jda().getGuilds().stream()
+				.filter(guild -> matches(guild.getName(), arguments) && service.member(guild, discordId).isPresent())
+				.forEach(guild -> {
+					var server = new JsonObject();
+					server.addProperty("id", guild.getId());
+					server.addProperty("name", guild.getName());
+					servers.add(server);
+				});
 		return servers;
 	}
 	
 	private JsonArray channels(String discordId, Map<String, Object> arguments) throws RejectedException {
 		var member = Optional.ofNullable(service.jda().getGuildById((String) arguments.get(ARG_SERVER)))
-				.flatMap(guild -> service.fetchMember(guild, discordId).join())
+				.flatMap(guild -> service.member(guild, discordId))
 				.orElseThrow(() -> new RejectedException("The server does not exist, or the user or the bot is not a member of it."));
 		
 		var channelsByCategory = new LinkedHashMap<Optional<String>, JsonArray>();
