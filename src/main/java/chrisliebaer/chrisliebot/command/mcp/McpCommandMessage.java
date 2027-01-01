@@ -22,7 +22,7 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 /**
- * Command invocation of an MCP client. Replies are collected instead of being sent to the channel.
+ * Command invocation of an MCP client. Replies are stored and not sent to the channel.
  */
 @ToString(onlyExplicitlyIncluded = true)
 class McpCommandMessage implements ChrislieMessage {
@@ -81,7 +81,7 @@ class McpCommandMessage implements ChrislieMessage {
 	}
 	
 	/**
-	 * @return The replies that were sent by the command so far.
+	 * @return All stored replies.
 	 */
 	List<Reply> replies() {
 		return List.copyOf(replies);
@@ -89,8 +89,8 @@ class McpCommandMessage implements ChrislieMessage {
 	
 	/**
 	 * @param data     The Discord message.
-	 * @param error    Set to {@code true} if the message informs the user about an error.
-	 * @param readOnly Set to {@code true} if the message only displays information.
+	 * @param error    {@code true} for error messages.
+	 * @param readOnly {@code true} for read-only output.
 	 */
 	record Reply(@NonNull MessageCreateData data, boolean error, boolean readOnly) {
 		

@@ -53,7 +53,7 @@ public class McpListener implements ChrislieListener {
 	
 	private static final String METADATA_PATH = "/.well-known/oauth-protected-resource";
 	
-	private static final String INSTRUCTIONS = "Executes commands of the Discord bot Chrisliebot on behalf of the user. Replies are in German. Use list_servers and list_channels to find the id of a channel.";
+	private static final String INSTRUCTIONS = "Commands of the Discord bot Chrisliebot. Replies are in German. Use list_servers and list_channels to get a channel id.";
 	
 	private Config cfg;
 	private Server server;
@@ -71,7 +71,7 @@ public class McpListener implements ChrislieListener {
 		var service = bot.service(cfg.service)
 				.filter(DiscordService.class::isInstance)
 				.map(DiscordService.class::cast)
-				.orElseThrow(() -> new ListenerException("MCP server requires a discord service, but there is none with name: " + cfg.service));
+				.orElseThrow(() -> new ListenerException("unknown discord service for MCP server: " + cfg.service));
 		
 		var mcp = McpServer.builder()
 				.serverInfo(Implementation.builder("chrisliebot", VersionUtil.version()).title("Chrisliebot").build())
@@ -205,7 +205,7 @@ public class McpListener implements ChrislieListener {
 		private @NotBlank String userClaim;
 		
 		/**
-		 * Names of the commands that are available as tools. Only commands that reply during their execution are supported.
+		 * Names of the commands that are available as tools. Commands must reply synchronously.
 		 */
 		private @NotEmpty List<@NotBlank String> tools;
 	}

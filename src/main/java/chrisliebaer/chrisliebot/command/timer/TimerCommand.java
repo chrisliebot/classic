@@ -104,12 +104,12 @@ public class TimerCommand implements ChrislieListener.Command {
 	@Override
 	public Optional<String> help(ChrislieContext ctx, ListenerReference ref) throws ListenerException {
 		return Optional.of("10 min Pizza | list | info, delete oder restore <id> | snooze <id> 2 days. "
-				+ "Ein neuer Timer beginnt mit dem Zeitpunkt, danach folgt der Text. "
-				+ "Zeitpunkte sind englisch oder numerisch: 10 min, in 2 hours, tomorrow 18:00, next friday 18:00, 2030-01-15 18:00. "
+				+ "Format für neue Timer: <Zeitpunkt> <Text>. "
+				+ "Zeitpunkte auf Englisch oder als Datum, zum Beispiel: 10 min, in 2 hours, tomorrow 18:00, next friday 18:00, 2030-01-15 18:00. "
 				+ "Es wird nur eine Zeiteinheit erkannt, also 150 min statt 2 hours 30 min. "
 				+ "Ohne Uhrzeit gilt die aktuelle Uhrzeit, die Zeitzone ist " + CommonFlex.ZONE_ID().getOrFail(ref.flexConf()) + ". "
 				+ "list zeigt im privaten Chat alle eigenen Timer, sonst nur die Timer des aktuellen Servers oder Kanals. "
-				+ "delete kann bis zur Fälligkeit mit restore rückgängig gemacht werden, snooze verschiebt auch abgelaufene Timer.");
+				+ "restore stellt gelöschte Timer bis zur Fälligkeit wieder her. snooze verschiebt auch abgelaufene Timer.");
 	}
 	
 	@Override
@@ -180,7 +180,7 @@ public class TimerCommand implements ChrislieListener.Command {
 					return;
 				}
 				default -> {
-					// every other argument creates a new timer
+					// no subcommand, create new timer
 				}
 			}
 		} catch (IdParseException e) {

@@ -6,7 +6,7 @@ import java.util.Map;
 import java.util.regex.Pattern;
 
 /**
- * The place a command is executed in on behalf of an MCP client.
+ * Channel in which a command is executed.
  */
 sealed interface McpTarget {
 	
@@ -15,11 +15,11 @@ sealed interface McpTarget {
 	 */
 	String SCHEMA = """
 			{
-				"description": "Where the command is executed. Timers are delivered in the place they were created in. If the command changes something, its reply is also posted there and attributed to the user. Errors and replies that only display information are sent to you only.",
+				"description": "Channel in which the command is executed. Replies are posted in this channel, except errors and read-only output. Timers are sent to the channel in which they were created.",
 				"oneOf": [
 					{
 						"type": "object",
-						"description": "Private chat between the user and the bot. Use this unless the user asked for a specific channel.",
+						"description": "Private chat with the user. Use this by default.",
 						"properties": {
 							"type": {"const": "dm"}
 						},
@@ -28,13 +28,13 @@ sealed interface McpTarget {
 					},
 					{
 						"type": "object",
-						"description": "Discord channel of a server. Posted replies are visible to everyone in the channel. Requires that the user can write in the channel.",
+						"description": "Channel of a Discord server. Posts are public. The user and the bot need write permission.",
 						"properties": {
 							"type": {"const": "channel"},
 							"channelId": {
 								"type": "string",
 								"pattern": "^[0-9]{17,20}$",
-								"description": "Discord channel id from list_channels, or the last number of a channel link (https://discord.com/channels/<server>/<channel>)."
+								"description": "Channel id from list_channels or from a channel link (https://discord.com/channels/<server id>/<channel id>)."
 							}
 						},
 						"required": ["type", "channelId"],

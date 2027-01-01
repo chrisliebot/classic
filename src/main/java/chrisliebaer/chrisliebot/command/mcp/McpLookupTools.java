@@ -34,8 +34,7 @@ import java.util.Map;
 import java.util.Optional;
 
 /**
- * Tools to find the id of a Discord channel. Results only contain servers the caller is a member of and channels the
- * caller can read.
+ * Tools to look up the id of a Discord channel. Results are limited to servers and channels the caller can access.
  */
 @Slf4j
 class McpLookupTools {
@@ -47,7 +46,7 @@ class McpLookupTools {
 			{
 				"type": "object",
 				"properties": {
-					"search": {"type": "string", "minLength": 1, "description": "Only return servers with this text in their name. Omit it to get all servers."}
+					"search": {"type": "string", "minLength": 1, "description": "Filter by server name. Optional."}
 				},
 				"additionalProperties": false
 			}
@@ -57,8 +56,8 @@ class McpLookupTools {
 			{
 				"type": "object",
 				"properties": {
-					"serverId": {"type": "string", "pattern": "^[0-9]{17,20}$", "description": "Id of the server from list_servers."},
-					"search": {"type": "string", "minLength": 1, "description": "Only return channels with this text in their name. Omit it to get all channels of the server."}
+					"serverId": {"type": "string", "pattern": "^[0-9]{17,20}$", "description": "Server id from list_servers."},
+					"search": {"type": "string", "minLength": 1, "description": "Filter by channel name. Optional."}
 				},
 				"required": ["serverId"],
 				"additionalProperties": false
@@ -79,8 +78,8 @@ class McpLookupTools {
 						"Returns the Discord servers that both the user and Chrisliebot are members of."),
 				tool("list_channels", CHANNELS_SCHEMA, this::channels,
 						"Returns the text channels and threads of one Discord server that the user can read, grouped by category. "
-								+ "The group without a category contains the channels that are not part of any category. "
-								+ "Commands can only target channels with canWrite set to true."));
+								+ "Channels without a category are in a separate group. "
+								+ "Commands require a channel with canWrite = true."));
 	}
 	
 	private static McpSyncTool tool(String name, String schema, Lookup lookup, String description) {
@@ -149,7 +148,7 @@ class McpLookupTools {
 	}
 	
 	private static boolean canRead(Member member, GuildMessageChannel channel) {
-		// the permissions of a private thread do not reveal whether the member was invited to it
+		// channel permissions do not include the member list of private threads
 		if (channel instanceof ThreadChannel thread && !thread.isPublic())
 			return false;
 		

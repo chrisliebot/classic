@@ -36,7 +36,7 @@ public interface ChrislieOutput {
 	public default void markAsError() {}
 	
 	/**
-	 * Marks this output as the result of a command that only displays information and did not change anything.
+	 * Marks this output as read-only. The command did not change any data.
 	 */
 	public default void markAsReadOnly() {}
 	

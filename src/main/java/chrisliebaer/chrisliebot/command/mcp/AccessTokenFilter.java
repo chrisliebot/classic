@@ -36,7 +36,7 @@ class AccessTokenFilter extends HttpFilter {
 	
 	private static final String BEARER = "Bearer ";
 	
-	// ID tokens have the same issuer and audience as access tokens, but lack this claim
+	// ID tokens have the same issuer and audience as access tokens, but no scope
 	private static final String CLAIM_SCOPE = "scope";
 	
 	private final DefaultJWTProcessor<SecurityContext> processor = new DefaultJWTProcessor<>();

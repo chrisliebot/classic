@@ -24,7 +24,7 @@ public class UntilCommand implements ChrislieListener.Command {
 	
 	@Override
 	public Optional<String> help(ChrislieContext ctx, ListenerReference ref) throws ListenerException {
-		return Optional.of("Zeigt, welchen Zeitpunkt und Text der Timer-Befehl aus einer Eingabe liest, ohne einen Timer anzulegen: tomorrow 18:00 Pizza");
+		return Optional.of("Testet die Datumserkennung von timer, ohne einen Timer anzulegen. Beispiel: tomorrow 18:00 Pizza");
 	}
 	
 	@Override

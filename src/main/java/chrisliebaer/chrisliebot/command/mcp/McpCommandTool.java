@@ -33,8 +33,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 /**
- * Makes a command available as MCP tool. The command is executed as if the caller had used it in the target channel, so
- * the scopes and limits of the chat command apply.
+ * MCP tool for a command. The command is executed in the target channel with the permissions of the caller.
  */
 @Slf4j
 class McpCommandTool {
@@ -49,7 +48,7 @@ class McpCommandTool {
 					"argument": {
 						"type": "string",
 						"maxLength": 2000,
-						"description": "Everything a chat user would write after the command name. Do not include the command name itself."
+						"description": "Command arguments without the command name."
 					},
 					"target": %s
 				},
@@ -128,7 +127,7 @@ class McpCommandTool {
 		var error = replies.stream().anyMatch(McpCommandMessage.Reply::error);
 		
 		if (!post(message))
-			return result("The command was executed, but its reply could not be posted in the target. Do not repeat the command.\n\n" + text, true);
+			return result("The command was executed, but the reply could not be posted. Do not repeat the command.\n\n" + text, true);
 		
 		return result(text, error);
 	}
@@ -155,11 +154,10 @@ class McpCommandTool {
 	}
 	
 	/**
-	 * Posts the replies in the channel of the message. The posted messages contain the user and the executed command.
-	 * Errors and read-only replies are only meant for the caller and are not posted. Messages in private chats do not
-	 * cause a push notification.
+	 * Posts the replies in the channel of the message. Posts contain the user and the executed command. Errors and
+	 * read-only output are not posted. Posts in private chats are sent without push notification.
 	 *
-	 * @return {@code false} if Discord rejected a reply.
+	 * @return {@code false} if a reply could not be posted.
 	 */
 	private boolean post(McpCommandMessage message) {
 		var invocation = StringUtils.abbreviate(name + " " + message.message(), MAX_ATTRIBUTION_LENGTH)
@@ -173,7 +171,7 @@ class McpCommandTool {
 				if (reply.error() || reply.readOnly())
 					continue;
 				
-				// the allowed mentions of the reply do not change, so the attribution does not notify the user
+				// the user is not part of the allowed mentions and receives no ping
 				var data = MessageCreateBuilder.from(reply.data())
 						.setContent(attribution + "\n" + reply.data().getContent())
 						.setSuppressedNotifications(message.channel().isDirectMessage())

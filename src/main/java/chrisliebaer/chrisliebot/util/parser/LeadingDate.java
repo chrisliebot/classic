@@ -10,7 +10,7 @@ import java.util.Optional;
 import java.util.TimeZone;
 
 /**
- * A point in time at the beginning of a user provided string.
+ * A date at the beginning of a string.
  *
  * @param instant   The parsed point in time.
  * @param remaining The text after the point in time, empty if there is none.
@@ -18,7 +18,7 @@ import java.util.TimeZone;
 public record LeadingDate(@NonNull Instant instant, @NonNull String remaining) {
 	
 	/**
-	 * Uses the longest sequence of words at the beginning of the input that is a complete date expression.
+	 * Parses the longest date at the beginning of the input.
 	 *
 	 * @param input  The string to parse.
 	 * @param zoneId The time zone of dates without an explicit offset.
@@ -38,7 +38,7 @@ public record LeadingDate(@NonNull Instant instant, @NonNull String remaining) {
 					return Optional.of(new LeadingDate(groups.getFirst().getDates().getFirst().toInstant(), remaining));
 				}
 			} catch (Throwable ignore) {
-				// natty fails with various exceptions on input that is not a date
+				// natty throws various exceptions for invalid dates
 			}
 		}
 		return Optional.empty();
